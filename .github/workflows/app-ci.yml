@@ -1,0 +1,60 @@
+name: App CI
+
+# The app's own checks on every pull request that touches app/, so that a
+# feature branch or a Dependabot bump no longer relies on someone remembering to
+# run them locally. Like every workflow here it runs on a GitHub-hosted runner
+# (see ci.yml for why).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install exactly what the lock file says
+        run: npm ci
+
+      # `expo start` writes this file and git ignores it. Without it `tsc` cannot
+      # find the type of the `@/global.css` import.
+      - name: Create the type file Expo generates
+        run: printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Run the tests
+        run: npx jest --ci --no-watchman
+
+      - name: Expo's own checks
+        run: npx expo-doctor

@@ -1,0 +1,7 @@
+# The Rust version this shell is built and tested with. rustup reads this file and
+# uses (and, the first time, installs) exactly this version inside desktop/.
+# Tauri's current crates need Rust 1.90 or newer.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

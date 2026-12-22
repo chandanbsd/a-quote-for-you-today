@@ -1,0 +1,19 @@
+[package]
+name = "my-quote-for-you-today-desktop"
+version = "0.0.1"
+description = "A Tauri shell that wraps the app's web export in a native window."
+edition = "2021"
+rust-version = "1.90"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+
+[features]
+# `tauri build` switches this on. Building with plain `cargo build` needs it too,
+# or the window loads the dev server address instead of the embedded files.
+custom-protocol = ["tauri/custom-protocol"]

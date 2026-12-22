@@ -1,0 +1,8 @@
+{
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://localhost:8080; img-src 'self' data: blob: http://localhost:8080; font-src 'self' data:",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  }
+}

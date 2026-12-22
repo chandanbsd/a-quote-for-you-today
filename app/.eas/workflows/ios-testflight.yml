@@ -1,0 +1,37 @@
+name: Build iOS and send it to TestFlight
+
+# Start it by pushing a tag that begins with `app-v`:
+#
+#   git tag app-v1.0.0 && git push origin app-v1.0.0
+#
+# or by hand, from app/ (this uploads your working folder, so run it from a
+# clean, up-to-date main):
+#
+#   eas workflow:run .eas/workflows/ios-testflight.yml
+#
+# A push to main does not start it: an EAS build uses build minutes, and most
+# merges do not need a TestFlight build.
+on:
+  push:
+    tags: ['app-v*']
+
+jobs:
+  build_ios:
+    name: Build iOS
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  # Uploads the build to App Store Connect. A build reaches the internal testers
+  # through any TestFlight group that has "Enable automatic distribution" switched
+  # on, so no group is named here. This is the `submit` job on purpose: the
+  # `testflight` job with a build_id needs a paid Expo plan, and on the free one it
+  # fails with "TestFlight jobs that submit an EAS build (build_id) require a paid
+  # plan". `submit` also needs the app's Apple ID, which is `ascAppId` in eas.json.
+  testflight:
+    name: Send to TestFlight
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}

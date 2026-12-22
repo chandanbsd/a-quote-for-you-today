@@ -1,0 +1,40 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  - package-ecosystem: "gomod" # See documentation for possible values
+    directory: "/api/" # Location of package manifests
+    schedule:
+      interval: "daily"
+  - package-ecosystem: "npm" # See documentation for possible values
+    directory: "/app/" # Location of package manifests
+    schedule:
+      interval: "daily"
+    ignore:
+      # Expo releases its packages as one set per SDK, each pinned to the others.
+      # Bumping one at a time mixes SDKs: @expo/ui, expo-system-ui and Reanimated
+      # were bumped like that and `npm ci` stopped working. Move the whole set
+      # on purpose, with `npx expo install expo@<next SDK> --fix`. (Security
+      # updates are separate from these version updates and still arrive. One
+      # that jumps an Expo package to the next SDK breaks the install the same
+      # way, as #90 did: comment `@dependabot rebase` and wait for App CI
+      # before merging it.)
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "jest-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      # The SDK's own checker (`npx expo-doctor`) pins the TypeScript and Jest
+      # packages too: TypeScript 7 (#80) and Jest 30 with @types/jest 30 (#81)
+      # each fail its "packages match the versions required by the installed
+      # Expo SDK" check. They move with the SDK as well.
+      - dependency-name: "typescript"
+      - dependency-name: "jest"
+      - dependency-name: "@types/jest"

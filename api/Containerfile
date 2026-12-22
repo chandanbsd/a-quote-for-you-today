@@ -1,0 +1,20 @@
+FROM golang:1.26 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -o /out/server ./cmd/server
+# SQLite keeps temporary files while it works (a migration that rewrites many
+# rows spills its undo log into one), and `scratch` has no /tmp to put them in.
+# Without it migration 0002 failed in production with "disk I/O error (6410)".
+# The directory is staged under /stage and copied below with --chmod=1777, the
+# usual /tmp mode (anyone may write, only the owner may delete): COPY gives a
+# directory it has to create the mode 0755, which user 65532 cannot write to.
+RUN mkdir -p /stage/tmp
+
+FROM scratch
+COPY --from=build /out/server /server
+COPY --from=build --chmod=1777 /stage/ /
+EXPOSE 8080
+USER 65532:65532
+ENTRYPOINT ["/server"]

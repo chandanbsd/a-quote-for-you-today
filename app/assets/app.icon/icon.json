@@ -1,0 +1,42 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.14510,0.36078,0.27059,1.00000",
+      "extended-srgb:0.01569,0.03922,0.02745,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "quote-mark.png",
+          "name": "quote-mark"
+        },
+        {
+          "image-name": "glow.png",
+          "name": "glow"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

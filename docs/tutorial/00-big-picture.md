@@ -1,0 +1,287 @@
+# 00 · The big picture
+
+> What this product is, which pieces it is made of, and how one quote travels from a row in a database to a screen in your hand.
+
+| | |
+|---|---|
+| **You will learn** | What the product does · the three deployable pieces · where each kind of data lives · the path of one request, end to end · how the repository is laid out |
+| **You should already know** | What an HTTP API is, what a mobile app is. Nothing about Go or React Native is assumed |
+| **Reading time** | about 25 minutes |
+| **Code touched** | none yet: this chapter is the map, the next ones are the territory |
+
+---
+
+## 1. What the product does
+
+**A Quote For You Today** shows one quote a day. That is the whole idea, and everything in this repository serves it.
+
+The app has three tabs, and a fourth on iPhone and iPad:
+
+| Tab | What you see | Where its data comes from |
+|---|---|---|
+| **Today** | Today's quote, full screen, over a picture if the quote has one. A small gold feather in the corner opens a notepad for that quote. | The API (`GET /api/v1/quote/today`) |
+| **History** | A scrolling list of earlier quotes, oldest at the top and the newest at the bottom (like a chat). Tap one to read it and write a note about it. | The API (`GET /api/v1/quotes/history`, paged) |
+| **Philosopher** (iPhone and iPad) | A chat with the Weeping Philosopher: ask for quotes on a theme ("Show me happy quotes") or by an author, and the quotes come from this library. A model chosen in the tab (Apple's on the device, or one of your own) may read the request; the quotes are never written by a model. | The API's History pages, read once and searched **on the device** |
+| **Notes** | Every note you have written, newest edit first. You can export them all to a file and import them back. | **Your device only.** Nothing is sent anywhere |
+
+A few things the product deliberately does **not** have, because they explain a lot of design decisions later:
+
+- **No accounts and no sign-in.** The server does not know who you are.
+- **No write API.** The server only *reads*. New quotes are added by an administrator running SQL by hand against the database file.
+- **No analytics, no ad SDK.** The app's single network destination is the quote API.
+- **No sync.** Your notes are a file on your device. "Backup" means *export a file and keep it somewhere*; "restore" means *import it*.
+
+It runs on **iPhone, iPad and Android** today. There is also a static **web export** (without notes). A **desktop** app for macOS, Windows and Linux is a small Tauri shell (`desktop/`) around that web export, with notes; it has been run on macOS only and has no installers yet. There is no Electron code. Chapters [19](19-platforms-and-desktop.md) and [27](27-the-desktop-shell.md) explain it and why.
+
+> [!NOTE]
+> Throughout this tutorial, "the API" means the Go service in `api/`, and "the app" means the Expo / React Native program in `app/`. When we mean a stack of pull requests, we say "PR stack"; when we mean a set of technologies, we say "tech stack".
+
+---
+
+## 2. The three pieces
+
+```mermaid
+flowchart LR
+  subgraph device["Your phone or tablet"]
+    app["<b>The app</b><br/>Expo + React Native<br/>(TypeScript)"]
+    notes[("notes.json<br/>on-device file")]
+    app <-->|"read / write"| notes
+  end
+
+  subgraph vm["One virtual machine"]
+    caddy["<b>Caddy</b><br/>TLS, rate limit,<br/>security headers"]
+    api["<b>The API</b><br/>Go, one static binary"]
+    db[("quotes.db<br/>SQLite file")]
+    caddy -->|"HTTP, private network"| api
+    api -->|"SQL"| db
+  end
+
+  admin["You, as administrator"] -.->|"sqlite3 INSERT"| db
+  app -->|"HTTPS + JSON"| caddy
+```
+
+Reading the diagram left to right:
+
+1. **The app** is the only thing end users touch. It is one TypeScript code base that Expo turns into an iOS app, an Android app and a web page.
+2. **The API** is a small Go program that answers four URLs. It is packaged as a container image and runs on a single Linux VM.
+3. **Caddy** sits in front of the API. It is a reverse proxy that handles HTTPS certificates, rate limiting and security headers, so the Go code does not have to.
+4. **SQLite** is the database. It is not a server: it is a single file (`quotes.db`) that the API opens directly.
+
+> **Coming from C# / Angular:** this is the shape of an Angular front end talking to an ASP.NET Core Web API in front of a database, except (a) the "browser" is a native app, (b) the database is an embedded file rather than SQL Server, and (c) Caddy plays the part IIS or nginx would.
+
+---
+
+## 3. Where data lives
+
+| Data | Home | Who can change it | Notes |
+|---|---|---|---|
+| Quote text, author, publish date | `quotes` table in `quotes.db` on the server | The administrator, by hand, with SQL | Chapter [4](04-api-database.md) |
+| Quote pictures | The same row, in a `BLOB` column (`image`) | The administrator | Served by `GET /api/v1/quote/{id}/image` |
+| A quote's identity | `quotes.uuid`, generated by the database | Nobody (a trigger refuses changes) | Notes are keyed on it. Chapter [4](04-api-database.md) explains why |
+| Your notes | `quote-notes/notes.json` in the app's Documents folder, on your device | You | Chapter [13](13-notes-storage.md) |
+| A notes backup | A `my-quote-notes-YYYY-MM-DD.json` file you shared somewhere | You | Chapter [15](15-notes-backup.md) |
+| Server configuration | Two environment variables: `DATABASE_PATH` and `PORT` | The deployer | Chapter [3](03-api-architecture.md) |
+| App configuration | One environment variable baked in at build time: `EXPO_PUBLIC_API_BASE_URL` | The builder | Chapter [11](11-fetching-data.md) |
+
+---
+
+## 4. One request, end to end
+
+The best way to meet an architecture is to follow one thing through it. Here is everything that happens between tapping the app icon and seeing today's quote. Do not worry about the unfamiliar names: each one gets its own chapter.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as You
+  participant R as App: _layout.tsx<br/>(root layout)
+  participant T as App: Today screen<br/>+ useTodayQuote
+  participant C as Caddy
+  participant A as API: handleToday
+  participant S as API: Store
+  participant D as SQLite
+
+  U->>R: open the app
+  Note over R: keeps the splash screen up while it<br/>loads fonts and reads notes.json
+  R->>R: useFonts() and notesRepository.load()
+  R->>T: render the tab bar, first tab = Today
+  T->>C: GET /api/v1/quote/today
+  C->>A: forward over the private network
+  A->>S: TodayQuote(ctx)
+  S->>D: SELECT ... WHERE published_on <= today ORDER BY published_on DESC LIMIT 1
+  D-->>S: one row
+  S-->>A: quote.Quote
+  A-->>T: 200 {"id":3,"uuid":"…","text":"…","author":"…","image_url":"/api/v1/quote/3/image"}
+  T->>T: state = success, render the quote
+  T->>C: GET /api/v1/quote/3/image (by expo-image)
+  C->>A: forward
+  A->>S: Image(ctx, 3)
+  S->>D: SELECT image, image_content_type
+  D-->>T: bytes (via API and Caddy)
+  Note over T: the picture fades in behind the text
+```
+
+Three things to notice already:
+
+- **The app never talks to SQLite.** There is a narrow, typed contract (JSON over HTTP) between the two halves. You can change either side as long as the contract holds.
+- **The Go side is layered**: a *handler* (HTTP concerns), a *store* (SQL concerns), and a shared *domain type*. The handler does not know SQL; the store does not know HTTP.
+- **The app is layered too**: a *route* file, a *hook* that fetches, a *component* that draws. Same idea, different language.
+
+---
+
+## 5. A tour of the repository
+
+```text
+a-quote-for-you-today/
+├── api/                         The backend: Go + SQLite
+│   ├── cmd/server/              main.go: the program's entry point
+│   ├── internal/quote/          the domain type shared by the other packages
+│   ├── internal/httpapi/        routes, handlers, JSON shapes, CORS
+│   ├── internal/store/          SQLite access and the embedded SQL migrations
+│   ├── Containerfile            how the container image is built
+│   └── compose.yaml             run the API in a container on your machine
+│
+├── app/                         The client: Expo + React Native + TypeScript
+│   ├── src/app/                 routes: one file is one screen (expo-router)
+│   ├── src/components/          UI pieces and the bodies of screens
+│   ├── src/hooks/               reusable React logic (fetching, layout, notes)
+│   ├── src/lib/                 plain TypeScript: API client, the notes engine
+│   ├── src/constants/           colours, spacing, breakpoints
+│   ├── src/types/               TypeScript types for API data
+│   ├── src/test-utils/          helpers shared by the tests
+│   ├── assets/                  app icon, splash image, the feather SVG
+│   ├── jest/                    test setup and stubs
+│   ├── app.json  eas.json       Expo and build configuration
+│   └── package.json
+│
+├── desktop/                     The desktop window: a Tauri shell (Rust) around the web export
+├── docs/                        Agent guides and this tutorial
+├── .github/workflows/           API tests, app tests and CodeQL
+└── AGENTS.md                    The rules for working in this repository
+```
+
+For a file-by-file list with one line on each, see the file map (chapter [25](25-file-map.md)).
+
+### How big is it?
+
+Small enough to read in full, which is exactly what this tutorial does:
+
+| | Files | Lines |
+|---|---:|---:|
+| Go (production code) | 6 | 461 |
+| SQL migrations | 2 | 64 |
+| Go tests | 3 | 1,137 |
+| App TypeScript / TSX (production code) | 100 | 6,523 |
+| Rust (the desktop shell) | 3 | 100 |
+| App tests (74 files) + test helpers | 80 | 9,965 |
+
+Tests are more than half of the code. That is on purpose, and chapters [6](06-api-tests.md) and [20](20-testing-the-app.md) explain how they work.
+
+---
+
+## 6. The technology map
+
+Every technology in the repository, what it does here, and the nearest thing you probably know. The "nearest" column is a *starting point for intuition*, not a claim of equivalence; each chapter says where the analogy breaks.
+
+### Backend and operations
+
+| Technology | Version | What it does here | Nearest thing you know |
+|---|---|---|---|
+| **Go** | 1.26.11 (`api/go.mod`) | The language of the API | C# (compiled, statically typed, but far smaller) |
+| **`net/http`** | standard library | HTTP server, routing, JSON | ASP.NET Core (Kestrel + routing), without a framework |
+| **SQLite** via `modernc.org/sqlite` | v1.58.0 | The database, as a file; this driver is pure Go (no C compiler needed) | SQL Server LocalDB / `Microsoft.Data.Sqlite` |
+| **goose** | v3.28.0 | Runs the SQL migrations embedded in the binary | EF Core migrations, but hand-written SQL |
+| **Containerfile + Podman** | rootless | Builds and runs the container | Dockerfile + Docker |
+| **Caddy** | v2 + `caddy-ratelimit` | HTTPS, rate limiting, security headers, reverse proxy | nginx / IIS / YARP |
+| **GitHub Actions** | GitHub-hosted runners | Build, test and scan | Azure Pipelines |
+
+### The app
+
+| Technology | Version | What it does here | Nearest thing you know |
+|---|---|---|---|
+| **TypeScript** | ~6.0.3 | The language of the app | Exactly what Angular uses |
+| **React** | 19.2.3 | The UI model: components as functions | Angular's component model, reimagined |
+| **React Native** | 0.86.3 | Draws React components as *real native* views | Xamarin / .NET MAUI, in spirit |
+| **Expo** (SDK 57) | ~57.0.x | Tooling and a library of native modules around React Native | Angular CLI + a standard library of device APIs |
+| **expo-router** | ~57.0.32 | Navigation driven by the file system | Angular Router, with routes inferred from folders |
+| **Reanimated** | 4.5.1 | Animations that run on the UI thread | Angular animations |
+| **Jest** + **React Native Testing Library** | 29.7 / 14 | Unit and component tests | Karma/Jasmine (or Jest) + TestBed |
+| **EAS Build** | cloud service | Produces the signed iOS and Android binaries | Azure DevOps build + app signing |
+| **Tauri** | 2.12 | Shows the web export in a native desktop window; the Rust is small, about 100 lines | A WPF / WinForms / MAUI app hosting a `WebView2` |
+| **Rust** | 1.99.1 (pinned) | The language of the shell, which has almost no logic | C#, with no exceptions and no garbage collector |
+
+> [!IMPORTANT]
+> **React Native is not a web view.** Your Angular instincts say "front end = HTML + CSS in a browser". In React Native there is no HTML, no CSS and no DOM. A `<View>` becomes a real iOS `UIView` or Android `ViewGroup`. This single fact explains most of what looks unfamiliar in the app code. Chapter [8](08-react-native-and-expo.md) is about exactly this.
+
+---
+
+## 7. Design decisions that shape everything
+
+These decisions were made on purpose, and most are recorded in `docs/`. Knowing them up front makes the code's shape predictable.
+
+| Decision | What it causes | Where you will see it |
+|---|---|---|
+| **The API is read-only and has no auth** | No user table, no login, no tokens, no write endpoints. A tiny attack surface | Chapters [3](03-api-architecture.md) and [5](05-api-http.md) |
+| **Notes stay on the device** | A whole feature (storage, recovery, backup) lives in the app, in plain TypeScript | Chapters [12](12-notes-core.md) to [15](15-notes-backup.md) |
+| **Every quote has a stable `uuid`** | Integer ids are per database and get reused after a restore; notes need an identity that never changes | Chapter [4](04-api-database.md) |
+| **One UI code base for every screen size** | Layouts decide by *window width*, never by device type, so an iPad in Split View and a phone share code | Chapters [16](16-ui-building-blocks.md) to [19](19-platforms-and-desktop.md) |
+| **A pure core with thin adapters around it** | Notes logic is plain functions; file system, share sheet and clock are injected. Easy to test, easy to move to another platform | Chapters [12](12-notes-core.md) to [15](15-notes-backup.md) |
+| **Boring infrastructure** | One server process, one SQLite file, one container, no orchestrator | Chapter [3](03-api-architecture.md) |
+| **Process: stacked pull requests** | Work arrives as a chain of small PRs, each readable on its own | Chapter [23](23-working-in-this-repo.md) |
+
+---
+
+## 8. What is real, and what is only a plan
+
+A new developer's most expensive mistake is to learn something from the docs that the code does not do. So, plainly:
+
+| Claim | Status |
+|---|---|
+| Quotes API with Today, History, image and health endpoints | **Built** |
+| Stable quote `uuid` | **Built** (migration `0002`) |
+| Notes: write, autosave, list, export, import | **Built** |
+| iPad support and side-by-side layouts on wide windows | **Built** |
+| Web export | **Built**, without notes |
+| Desktop app: a Tauri shell around the web export, with notes | **Built** (`desktop/`, chapter [27](27-the-desktop-shell.md)), **run on macOS only**; Windows and Linux are configured but not run |
+| **Desktop installers, signing, store publishing, release channels, the self-updater** | **Designed only.** Chapter [19](19-platforms-and-desktop.md) describes the design; none of it exists yet |
+| **Electron** | **Not used and never was.** The design chose Tauri; chapter [19](19-platforms-and-desktop.md) compares the options |
+| Automated CI for the app | **Built** (`app-ci.yml`): type-check, tests and `expo-doctor` on every pull request that touches `app/` |
+
+---
+
+## Recap
+
+- The product shows one quote a day and lets you keep private notes. It has no accounts and no write API.
+- Three pieces: a **Go API** with a **SQLite** file behind **Caddy**, and a **React Native app** built with **Expo**.
+- Quotes come from the server; notes never leave the device unless you export them.
+- The code is layered on both sides, and the layers are small enough to read completely.
+- The desktop shell is real (a Tauri window around the web export, run on macOS); its installers and updates are still a design.
+
+## Check yourself
+
+<details>
+<summary>1. Why does the app have a <code>uuid</code> for quotes when the database already has an integer <code>id</code>?</summary>
+
+Integer ids belong to one database: they can differ between development and production, and they can be reused after a restore from backup. Notes are stored on the device and keyed on the quote, so the key must never change or be recycled. The `uuid` is generated once by the database and protected by a trigger against updates.
+</details>
+
+<details>
+<summary>2. If a user loses their phone, can the administrator recover their notes? Why or why not?</summary>
+
+No. Notes never reach the server. The only copy is the file on the device (included in the operating system's own device backup) and any export the user shared themselves.
+</details>
+
+<details>
+<summary>3. Which component terminates HTTPS: the Go API or Caddy?</summary>
+
+Caddy. The Go program speaks plain HTTP on port 8080 inside a private container network and is never published to the internet directly.
+</details>
+
+<details>
+<summary>4. Is there desktop code you can run?</summary>
+
+Yes: `desktop/` is a Tauri shell (about a hundred lines of Rust and two configuration files) that shows the web export in a native window, so `cd desktop && npm install && npm run dev` opens it. It has been run on macOS only, and there are no installers, signing or updater yet (chapter [27](27-the-desktop-shell.md)).
+</details>
+
+---
+
+**Next:** [Chapter 01 · The Rosetta stone](01-rosetta-stone.md): Angular, C# and TypeScript on one side; React, React Native and Go on the other.
