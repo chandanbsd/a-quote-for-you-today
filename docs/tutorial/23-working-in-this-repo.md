@@ -15,7 +15,7 @@
 
 | Tool | For | Notes |
 |---|---|---|
-| **Go** 1.26.11 or newer | The API | `api/go.mod` has `go 1.26.11`. Check with `go version` |
+| **Go** 1.26.12 or newer | The API | `api/go.mod` has `go 1.26.12`. Check with `go version` |
 | **Node.js** (a current LTS) and **npm** | The app | The repo does not pin a Node version |
 | **Xcode** (with an iOS simulator) | Running the iOS and iPad app | macOS only |
 | **Android Studio** (an emulator) | Running the Android app | Optional unless you work on Android |

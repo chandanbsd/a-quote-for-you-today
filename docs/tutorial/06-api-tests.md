@@ -366,7 +366,7 @@ The other `TestMigration0002_…` tests each pin one rule of the migration:
 > CI does **not** run `gofmt`. At the time of writing, `gofmt -l .` reports one file, `internal/httpapi/handlers_test.go`, whose struct fields and map literal are not aligned the way `gofmt` wants (two cosmetic differences). Run `gofmt -l .` before you commit; adding it to CI is a one-line follow-up.
 
 > [!TIP]
-> `govulncheck` can turn CI red *without any code change*, when a new advisory lands for the Go version in `go.mod`. The fix is usually to raise the `go` line (for example `1.26.10` to `1.26.11`). It is the build telling you a vulnerability database learned something new.
+> `govulncheck` can turn CI red *without any code change*, when a new advisory lands for the Go version in `go.mod`. The fix is usually to raise the `go` line (for example `1.26.10` to `1.26.12`). It is the build telling you a vulnerability database learned something new.
 
 ---
 
