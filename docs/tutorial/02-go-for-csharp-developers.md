@@ -55,7 +55,7 @@ The result is a language you can learn in a weekend and *keep in your head*. The
 ```go
 module github.com/chandanbsd/a-quote-for-you-today/api
 
-go 1.26.11
+go 1.26.12
 ```
 
 A **module** is a tree of Go code with a `go.mod` at its root. The first line is its *name*, which doubles as the **import prefix** for every package inside it. The `go` line is the language/toolchain version.

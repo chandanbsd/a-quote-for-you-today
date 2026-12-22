@@ -45,7 +45,7 @@
 | `api/AGENTS.md` | Rules for working in the API: read-only by design, log errors not requests, the `uuid` contract, the Go version | [23](23-working-in-this-repo.md) |
 | `api/CLAUDE.md` | One-line pointer to `AGENTS.md` | – |
 | `api/README.md` | How to run the API locally, its endpoints, and how to fill a development database with the seed command | [3](03-api-architecture.md) |
-| `api/go.mod` | Module name, Go version (1.26.11) and dependencies | [2](02-go-for-csharp-developers.md) |
+| `api/go.mod` | Module name, Go version (1.26.12) and dependencies | [2](02-go-for-csharp-developers.md) |
 | `api/internal/quote/quote.go` | The `Quote` struct and the `ErrNotFound` sentinel; imports nothing | [2](02-go-for-csharp-developers.md), [3](03-api-architecture.md) |
 
 ### HTTP layer

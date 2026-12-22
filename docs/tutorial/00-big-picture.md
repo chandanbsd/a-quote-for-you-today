@@ -186,7 +186,7 @@ Every technology in the repository, what it does here, and the nearest thing you
 
 | Technology | Version | What it does here | Nearest thing you know |
 |---|---|---|---|
-| **Go** | 1.26.11 (`api/go.mod`) | The language of the API | C# (compiled, statically typed, but far smaller) |
+| **Go** | 1.26.12 (`api/go.mod`) | The language of the API | C# (compiled, statically typed, but far smaller) |
 | **`net/http`** | standard library | HTTP server, routing, JSON | ASP.NET Core (Kestrel + routing), without a framework |
 | **SQLite** via `modernc.org/sqlite` | v1.58.0 | The database, as a file; this driver is pure Go (no C compiler needed) | SQL Server LocalDB / `Microsoft.Data.Sqlite` |
 | **goose** | v3.28.0 | Runs the SQL migrations embedded in the binary | EF Core migrations, but hand-written SQL |
