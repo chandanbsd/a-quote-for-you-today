@@ -9,11 +9,13 @@
   Free on iPhone, iPad and Mac. No account, no ads, no analytics.
 </p>
 
-<p align="center">
-  <a href="https://apps.apple.com/app/id6822142409?platform=iphone"><img src="docs/media/download-iphone.svg" alt="Download for iPhone" height="56"></a>
-  <a href="https://apps.apple.com/app/id6822142409?platform=ipad"><img src="docs/media/download-ipad.svg" alt="Download for iPad" height="56"></a>
-  <a href="https://apps.apple.com/app/id6822142409?platform=mac"><img src="docs/media/download-mac.svg" alt="Download for Mac" height="56"></a>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><b>iPhone</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=iphone"><img src="docs/media/app-store-badge.svg" alt="Download on the App Store for iPhone" height="44"></a></td>
+    <td align="center"><b>iPad</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=ipad"><img src="docs/media/app-store-badge.svg" alt="Download on the App Store for iPad" height="44"></a></td>
+    <td align="center"><b>Mac</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=mac"><img src="docs/media/mac-app-store-badge.svg" alt="Download on the Mac App Store for Mac" height="44"></a></td>
+  </tr>
+</table>
 
 <p align="center">
   <a href="https://github.com/chandanbsd/a-quote-for-you-today/actions/workflows/ci.yml"><img src="https://github.com/chandanbsd/a-quote-for-you-today/actions/workflows/ci.yml/badge.svg?branch=main" alt="API checks"></a>
@@ -117,8 +119,9 @@ The license does **not** cover the app's name, its icon (`app/assets/app.icon/`,
 in `app/assets/images/` and `desktop/src-tauri/icons/`) or its promotional artwork, screenshots
 and demo (`docs/media/`). Please give your own copy a different name and icon.
 
-Apple, iPhone, iPad and Mac are trademarks of Apple Inc. App Store is a service mark of Apple
-Inc.
+Apple, the Apple logo, iPhone, iPad and Mac are trademarks of Apple Inc. App Store and Mac App
+Store are service marks of Apple Inc. The download badges are Apple's and are used under its
+marketing guidelines.
 
 Third-party parts keep their own licenses: the feather drawing is from Feather
 ([license](app/assets/images/FEATHER_LICENSE.txt)), and the EB Garamond font is under the SIL
