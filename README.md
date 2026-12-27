@@ -6,12 +6,16 @@
 
 <p align="center">
   <b>One quote a day, with private notes that stay on your device.</b><br>
-  Free on iPhone and iPad. No account, no ads, no analytics.
+  Free on iPhone, iPad and Mac. No account, no ads, no analytics.
 </p>
 
-<p align="center">
-  <a href="https://apps.apple.com/app/id6822142409"><img src="docs/media/app-store-badge.svg" alt="Download on the App Store" height="54"></a>
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><b>iPhone</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=iphone"><img src="docs/media/app-store-badge.svg" alt="Download on the App Store for iPhone" height="44"></a></td>
+    <td align="center"><b>iPad</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=ipad"><img src="docs/media/app-store-badge.svg" alt="Download on the App Store for iPad" height="44"></a></td>
+    <td align="center"><b>Mac</b><br><br><a href="https://apps.apple.com/app/id6822142409?platform=mac"><img src="docs/media/mac-app-store-badge.svg" alt="Download on the Mac App Store for Mac" height="44"></a></td>
+  </tr>
+</table>
 
 <p align="center">
   <a href="https://github.com/chandanbsd/a-quote-for-you-today/actions/workflows/ci.yml"><img src="https://github.com/chandanbsd/a-quote-for-you-today/actions/workflows/ci.yml/badge.svg?branch=main" alt="API checks"></a>
@@ -45,10 +49,15 @@ On iPad, a wide window puts the list and the quote side by side.
 
 ## Download
 
-**[Get it on the App Store](https://apps.apple.com/app/id6822142409)** for iPhone and iPad, iOS and iPadOS 16.4 or later. It is free.
+Free on the App Store:
 
-The App Store is the only download today. The Android, web and desktop versions can be built from
-this repository.
+| Device | Needs | Link |
+|---|---|---|
+| iPhone | iOS 16.4 or later | [Download for iPhone](https://apps.apple.com/app/id6822142409?platform=iphone) |
+| iPad | iPadOS 16.4 or later | [Download for iPad](https://apps.apple.com/app/id6822142409?platform=ipad) |
+| Mac | Apple silicon (M1 or later), macOS 12 or later. It runs the iPad app | [Download for Mac](https://apps.apple.com/app/id6822142409?platform=mac) |
+
+The Android, web and desktop (Tauri) versions can be built from this repository.
 
 ## How it fits together
 
@@ -110,8 +119,9 @@ The license does **not** cover the app's name, its icon (`app/assets/app.icon/`,
 in `app/assets/images/` and `desktop/src-tauri/icons/`) or its promotional artwork, screenshots
 and demo (`docs/media/`). Please give your own copy a different name and icon.
 
-Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc. App Store is a service mark
-of Apple Inc. The download badge is Apple's and is used under its marketing guidelines.
+Apple, the Apple logo, iPhone, iPad and Mac are trademarks of Apple Inc. App Store and Mac App
+Store are service marks of Apple Inc. The download badges are Apple's and are used under its
+marketing guidelines.
 
 Third-party parts keep their own licenses: the feather drawing is from Feather
 ([license](app/assets/images/FEATHER_LICENSE.txt)), and the EB Garamond font is under the SIL
