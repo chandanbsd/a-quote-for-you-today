@@ -76,6 +76,14 @@ func main() {
 	}
 	defer st.Close()
 
+	// Opening it here runs its migrations at start-up, as quotes.db's are.
+	// Nothing reads or writes it yet: the endpoints arrive in the next PRs.
+	communityStore, err := community.Open(cfg.communityDBPath)
+	if err != nil {
+		log.Fatalf("open community store at %s: %v", cfg.communityDBPath, err)
+	}
+	defer communityStore.Close()
+
 	handler := httpapi.NewServer(st)
 ```
 
@@ -83,8 +91,9 @@ Read it as a recipe:
 
 1. Read configuration from the environment.
 2. Build the **store** (this also migrates the database; chapter [4](04-api-database.md)).
-3. Build the **HTTP handler** and hand it the store.
-4. Start serving (the next lines, covered in chapter [2](02-go-for-csharp-developers.md)).
+3. Open the **community store**: a second SQLite file, `community.db`, for the quotes people write in the app. It has its own migrations and is kept apart so that nothing written by users can touch `quotes.db`. No route uses it yet.
+4. Build the **HTTP handler** and hand it the store.
+5. Start serving (the next lines, covered in chapter [2](02-go-for-csharp-developers.md)).
 
 If you know ASP.NET Core, the same wiring looks like this *(illustration, not from the repo)*:
 
@@ -117,15 +126,18 @@ There is no framework in the middle. **"Dependency injection" is a function call
 
 ## 4. Configuration
 
-The API has exactly two settings, both environment variables:
+The API has exactly three settings, all environment variables:
 
 **`api/cmd/server/main.go`**
 
 ```go
 func loadConfig() config {
+	dbPath := getenvDefault("DATABASE_PATH", "./quotes.db")
 	return config{
-		dbPath: getenvDefault("DATABASE_PATH", "./quotes.db"),
-		port:   getenvDefault("PORT", "8080"),
+		dbPath: dbPath,
+		// ...
+		communityDBPath: getenvDefault("COMMUNITY_DATABASE_PATH", filepath.Join(filepath.Dir(dbPath), "community.db")),
+		port:            getenvDefault("PORT", "8080"),
 	}
 }
 ```
@@ -133,6 +145,7 @@ func loadConfig() config {
 | Variable | Default | Meaning | Set by |
 |---|---|---|---|
 | `DATABASE_PATH` | `./quotes.db` | Where the SQLite file lives (created if missing) | `compose.yaml` → `/data/quotes.db` in the container |
+| `COMMUNITY_DATABASE_PATH` | `community.db` in the folder of `DATABASE_PATH` | Where the community database lives (created if missing) | Nobody yet: the default puts it in `/data`, the one folder the container can write to |
 | `PORT` | `8080` | TCP port to listen on, inside the container | `compose.yaml` |
 
 In the container, the data directory is a **mounted volume**, so the database survives redeploys:
@@ -156,6 +169,7 @@ Configuration is even **tested**:
 ```go
 func TestLoadConfig_EnvOverrides(t *testing.T) {
 	t.Setenv("DATABASE_PATH", "/data/quotes.db")
+	t.Setenv("COMMUNITY_DATABASE_PATH", "/other/community.db")
 	t.Setenv("PORT", "9090")
 
 	cfg := loadConfig()
