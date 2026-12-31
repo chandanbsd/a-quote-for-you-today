@@ -65,6 +65,8 @@
 | `api/internal/store/migrations/0002_quote_uuid.sql` | Adds `uuid`, backfills, unique index, default and immutability triggers | [4](04-api-database.md) |
 | `api/internal/store/migrations/0003_iso_published_on.sql` | Rewrites readable dates (`19th September 2028`) to `YYYY-MM-DD`; skips what it cannot read, and a date another row holds | [4](04-api-database.md) |
 | `api/internal/store/migrations/0004_quote_themes.sql` | The `quote_themes` table: hand-entered theme tags keyed on the quote uuid, with a `CHECK` on the spelling and a `Down` that refuses | [4](04-api-database.md) |
+| `api/internal/community/community.go` | The community store: `Open` (migrates `community.db`), `OpenNoMigrate` (for the admin dashboard), settings in the connection string, a goose `Provider` instead of goose's globals | [3](03-api-architecture.md) |
+| `api/internal/community/migrations/0001_contributions.sql` | `contributions` (with a delete-key hash and uuid triggers), `contribution_themes`, `reports` | [3](03-api-architecture.md) |
 
 ### Packaging
 
@@ -76,7 +78,7 @@
 | `api/.env.example` | Documents the host `PORT` for compose | [21](21-build-tooling.md) |
 | `api/.gitignore` | Ignores `data/` and the built `server` binary | – |
 
-**Tests** (`api/**/*_test.go`): `cmd/server/main_test.go` (config), `internal/httpapi/handlers_test.go` (handlers with `fakeStore`), `internal/store/sqlite_test.go` (queries and migrations). Chapter [6](06-api-tests.md).
+**Tests** (`api/**/*_test.go`): `cmd/server/main_test.go` (config), `internal/httpapi/handlers_test.go` (handlers with `fakeStore`), `internal/store/sqlite_test.go` (queries and migrations), `internal/community/community_test.go` (schema, connection settings, two writers on one file). Chapter [6](06-api-tests.md).
 
 ---
 
